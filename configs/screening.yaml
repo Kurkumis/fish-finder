@@ -5,10 +5,20 @@
 backbones:
   - name: convnext_tiny.in12k_ft_in1k
   - name: convnextv2_tiny.fcmae_ft_in22k_in1k
+  - name: convnext_small.in12k_ft_in1k
+  - name: convnextv2_base.fcmae_ft_in22k_in1k
   - name: vit_small_patch14_dinov2.lvd142m
     input_size: 224
     model_kwargs: {img_size: 224}
   - name: vit_base_patch14_dinov2.lvd142m
     input_size: 224
     model_kwargs: {img_size: 224}
+  - name: vit_base_patch14_dinov2.lvd142m
+    tag: dinov2_b_336
+    input_size: 336
+    model_kwargs: { img_size: 336 }
+  - name: vit_base_patch14_dinov2.lvd142m
+    tag: dinov2_b_448
+    input_size: 448
+    model_kwargs: { img_size: 448 }
   - name: eva02_small_patch14_336.mim_in22k_ft_in1k

@@ -19,6 +19,8 @@ def main() -> None:
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--force", action="store_true", help="recompute existing embeddings")
+    parser.add_argument("--only", nargs="*", default=None,
+                        help="process only backbones with these tags")
     args = parser.parse_args()
 
     df = pd.read_csv(PROCESSED_DIR / "dataset.csv")
@@ -28,10 +30,10 @@ def main() -> None:
 
     for entry in load_backbones():
         name = entry["name"]
-        out_path = out_dir / f"{name}.npy"
-        if out_path.exists() and not args.force:
-            print(f"skip {name}: already computed")
+        tag = entry.get("tag", name)  # unique label: one model may appear with several settings
+        if args.only and tag not in args.only:
             continue
+        out_path = out_dir / f"{tag}.npy"
 
         model = create_backbone(name, **entry.get("model_kwargs", {})).to(device).eval()
         transform = build_transform(model, entry.get("input_size"), args.crop_mode)
@@ -44,13 +46,13 @@ def main() -> None:
 
         chunks = []
         with torch.inference_mode(), torch.autocast(device.type, dtype=torch.float16):
-            for images, _ in tqdm(loader, desc=name):
+            for images, _ in tqdm(loader, desc=tag):
                 features = model(images.to(device))
                 chunks.append(features.float().cpu())
 
         embeddings = torch.cat(chunks).numpy().astype(np.float32)
         np.save(out_path, embeddings)
-        print(f"saved {name}: {embeddings.shape} -> {out_path}")
+        print(f"saved {tag}: {embeddings.shape} -> {out_path}")
 
         del model  # free GPU memory before the next backbone
         torch.cuda.empty_cache()

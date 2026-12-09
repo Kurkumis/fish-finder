@@ -34,24 +34,32 @@ def top3_accuracy(proba: np.ndarray, y: np.ndarray) -> float:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--crop-mode", default="squash")
+    parser.add_argument("--clean", action="store_true",
+                        help="drop manually excluded photos from training and evaluation")
     args = parser.parse_args()
 
     df = pd.read_csv(PROCESSED_DIR / "dataset.csv")
     n_classes = len(load_classes())
     dev_mask = df["fold"].isin(DEV_FOLDS).to_numpy()
+
+    if args.clean:
+        dev_mask = dev_mask & ~df["excluded"].to_numpy()
+    run_name = args.crop_mode + ("_clean" if args.clean else "")
+
     y_all = df["class_index"].to_numpy()
     folds_all = df["fold"].to_numpy()
 
     emb_dir = ARTIFACTS_DIR / "embeddings" / args.crop_mode
-    oof_dir = ARTIFACTS_DIR / "oof"
+    oof_dir = ARTIFACTS_DIR / "oof" / run_name
     oof_dir.mkdir(parents=True, exist_ok=True)
 
     summary, per_class = [], {}
     for entry in load_backbones():
         name = entry["name"]
-        path = emb_dir / f"{name}.npy"
+        tag = entry.get("tag", name)
+        path = emb_dir / f"{tag}.npy"
         if not path.exists():
-            print(f"skip {name}: no embeddings")
+            print(f"skip {tag}: no embeddings")
             continue
 
         emb = np.load(path)
@@ -61,7 +69,7 @@ def main() -> None:
         fold_scores = []
 
         for fold in DEV_FOLDS:
-            test = (folds_all == fold)
+            test = (folds_all == fold) & dev_mask
             train = dev_mask & ~test
             # kNN on normalized features
             pred_knn = knn_predict(emb_norm[train], y_all[train], emb_norm[test], n_classes)
@@ -82,29 +90,29 @@ def main() -> None:
             )
 
         scores = pd.DataFrame(fold_scores)
-        row = {"model": name, "dim": emb.shape[1]}
+        row = {"model": tag, "dim": emb.shape[1]}
         for col in scores:
             row[col] = f"{scores[col].mean():.3f} ± {scores[col].std():.3f}"
         summary.append(row)
 
         # Out-of-fold predictions are saved for the label-issue analysis later.
-        np.savez(oof_dir / f"{name}.npz", proba=oof_proba, knn_pred=oof_knn, dev_mask=dev_mask)
+        np.savez(oof_dir / f"{tag}.npz", proba=oof_proba, knn_pred=oof_knn, dev_mask=dev_mask)
         # Per-class recall of logistic regression (out-of-fold, development folds only).
         lr_pred = oof_proba.argmax(axis=1)
-        per_class[name] = pd.Series(
+        per_class[tag] = pd.Series(
             {c: (lr_pred[dev_mask & (y_all == c)] == c).mean() for c in range(n_classes)}
         )
-        print(f"done: {name}")
+        print(f"done: {tag}")
 
     table = pd.DataFrame(summary)
     print("\n" + table.to_string(index=False))
 
     REPORTS_DIR.mkdir(exist_ok=True)
-    table.to_csv(REPORTS_DIR / "frozen_screening.csv", index=False)
+    table.to_csv(REPORTS_DIR / f"frozen_screening_{run_name}.csv", index=False)
     class_ids = [c["id"] for c in load_classes()]
     per_class_df = pd.DataFrame(per_class)
     per_class_df.index = class_ids
-    per_class_df.round(3).to_csv(REPORTS_DIR / "frozen_screening_per_class.csv")
+    per_class_df.round(3).to_csv(REPORTS_DIR / f"frozen_screening_per_class_{run_name}.csv")
     print("\nPer-class recall (logistic regression):")
     print(per_class_df.round(2).to_string())
 
