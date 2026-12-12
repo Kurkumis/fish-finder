@@ -36,6 +36,8 @@ def main() -> None:
     parser.add_argument("--crop-mode", default="squash")
     parser.add_argument("--clean", action="store_true",
                         help="drop manually excluded photos from training and evaluation")
+    parser.add_argument("--clean-train", action="store_true",
+                        help="drop manually excluded photos from training only; evaluation stays raw")
     args = parser.parse_args()
 
     df = pd.read_csv(PROCESSED_DIR / "dataset.csv")
@@ -45,6 +47,11 @@ def main() -> None:
     if args.clean:
         dev_mask = dev_mask & ~df["excluded"].to_numpy()
     run_name = args.crop_mode + ("_clean" if args.clean else "")
+
+    train_ok = np.ones(len(df), dtype=bool)
+    if args.clean_train:  # evaluation stays raw: only the training data is cleaned
+        train_ok = ~df["excluded"].to_numpy()
+        run_name += "_cleantrain"
 
     y_all = df["class_index"].to_numpy()
     folds_all = df["fold"].to_numpy()
@@ -70,7 +77,7 @@ def main() -> None:
 
         for fold in DEV_FOLDS:
             test = (folds_all == fold) & dev_mask
-            train = dev_mask & ~test
+            train = dev_mask & ~test & train_ok
             # kNN on normalized features
             pred_knn = knn_predict(emb_norm[train], y_all[train], emb_norm[test], n_classes)
             oof_knn[test] = pred_knn
