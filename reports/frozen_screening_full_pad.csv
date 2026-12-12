@@ -1,0 +1,3 @@
+model,dim,knn_acc,lr_acc,lr_top3,lr_macro_recall
+vit_base_patch14_dinov2.lvd142m,768,0.589 ± 0.020,0.719 ± 0.020,0.885 ± 0.015,0.720 ± 0.024
+dinov2_b_336,768,0.625 ± 0.023,0.772 ± 0.017,0.916 ± 0.017,0.773 ± 0.019

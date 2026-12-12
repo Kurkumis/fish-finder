@@ -65,6 +65,7 @@ def main() -> None:
             make_sheet(sample.iloc[k : k + 25], class_ids, font,
                        out_dir / f"control_{k // 25 + 1}.jpg", blind=True)
         print(f"Blind control sheets saved to {out_dir}")
+        sample[["photo_id"]].to_csv(INTERIM_DIR / "control_sample.csv", index=False)
         return
 
     # 1. Does the position of the photo inside its observation matter?
