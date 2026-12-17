@@ -1,0 +1,32 @@
+name: dinov2b_arcface_336_ep20
+seed: 42
+input_size: 336
+backbone:
+  name: vit_base_patch14_dinov2.lvd142m
+  model_kwargs: {img_size: 336, drop_path_rate: 0.15}
+neck:
+  embedding_dim: 512     # null = no neck: backbone features go straight to L2 normalization
+  norm: layernorm        # layernorm | batchnorm | none
+head:
+  type: cosine           # cosine | linear (if linear, other parameters in the head are ignored)
+  scale: 30.0
+  margin: 0.3            # 0 = plain normalized softmax; 0.3 = ArcFace
+  margin_warmup_epochs: 2
+data:
+  clean_train: false     # true: drop photos listed in excluded_photos.csv from training only
+  scale: [0.5, 1.0]      # RandomResizedCrop area range
+  rotation: 15
+  jitter: 0.2
+train:
+  epochs: 20
+  batch_size: 24
+  workers: 6
+  lr_backbone: 3.0e-5
+  lr_head: 1.0e-3
+  layer_decay: 0.75
+  weight_decay: 0.05
+  warmup_epochs: 1
+  balanced_sampling: true
+  grad_clip: 1.0
+eval:
+  select_metric: val_acc_knn
