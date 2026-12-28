@@ -22,6 +22,8 @@ def main() -> None:
     parser.add_argument("--run", required=True, help="name of a training run in artifacts/runs")
     parser.add_argument("--name", default=None, help="index name (default: the run name)")
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--folds", type=int, nargs="*", default=None,
+                        help="index only photos of these folds (an evaluation index); default: all")
     args = parser.parse_args()
 
     checkpoint = ARTIFACTS_DIR / "runs" / args.run / "best.pt"
@@ -31,7 +33,10 @@ def main() -> None:
 
     df = pd.read_csv(PROCESSED_DIR / "dataset.csv")
     # Photos judged unusable are never shown as "similar fish".
-    df = df[~df["excluded"]].reset_index(drop=True)
+    df = df[~df["excluded"]]
+    if args.folds:
+        df = df[df["fold"].isin(args.folds)]
+    df = df.reset_index(drop=True)
     loader = DataLoader(FishDataset(df, INAT_RAW_DIR, transform), batch_size=64,
                         num_workers=args.workers)  # no shuffling: rows must match the index
     embeddings = extract_embeddings(model, loader, device)

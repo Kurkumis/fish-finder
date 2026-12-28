@@ -13,6 +13,8 @@ from fishfinder.utils.config import load_classes
 from fishfinder.utils.paths import ARTIFACTS_DIR
 
 VOTE_TEMPERATURE = 0.07  # the same temperature as in the kNN evaluation
+DEFAULT_INDEX = "dinov2b_arcface_336"
+MIN_SIMILARITY = 0.73 # Calibrated on the validation fold for this model: recalibrate after changing the model.
 
 
 class FishPredictor:
@@ -72,4 +74,5 @@ class FishPredictor:
             })
             if len(similar) == n_similar:
                 break
-        return {"predictions": predictions, "similar": similar, "top_similarity": float(sims[0])}
+        return {"predictions": predictions, "similar": similar, "top_similarity": float(sims[0]),
+                "confident": bool(sims[0] >= MIN_SIMILARITY)}

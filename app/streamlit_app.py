@@ -4,14 +4,12 @@ from PIL import Image, ImageOps
 
 from fishfinder.core.predictor import FishPredictor
 from fishfinder.utils.paths import INAT_RAW_DIR
-
-INDEX_NAME = "dinov2b_arcface_336"
-LOW_CONFIDENCE = 0.5  # placeholder: to be calibrated on the validation fold
+from fishfinder.core.predictor import DEFAULT_INDEX
 
 
 @st.cache_resource  # load the model and the index once, not on every page rerun
 def load_predictor() -> FishPredictor:
-    return FishPredictor(INDEX_NAME)
+    return FishPredictor(DEFAULT_INDEX)
 
 
 st.set_page_config(page_title="Fish finder", layout="wide")
@@ -28,7 +26,7 @@ if uploaded is not None:
     with left:
         st.image(image, caption="Your photo", width='stretch')
     with right:
-        if result["predictions"][0]["probability"] < LOW_CONFIDENCE:
+        if not result["confident"]:
             st.warning("The model is not sure about this photo. Treat the answer with caution.")
         for p in result["predictions"]:
             st.markdown(f"**{p['name_ru']}** ({p['name_en']}): {p['probability']:.0%}")
