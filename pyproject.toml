@@ -12,6 +12,7 @@ requires-python = ">=3.12"
 dependencies = [
     "timm", "numpy", "pandas", "scikit-learn",
     "matplotlib", "pillow", "pyyaml", "tqdm", "requests",
+    "aiogram", "faiss-cpu", "streamlit",
 ]
 
 [tool.setuptools.packages.find]
